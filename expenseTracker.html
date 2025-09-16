@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .container {
+            max-width: 800px;
+        }
+        input, select {
+            @apply shadow-sm appearance-none border rounded-md w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline transition duration-200 ease-in-out;
+        }
+        button {
+            @apply bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:shadow-outline transition duration-200 ease-in-out;
+        }
+        table {
+            @apply w-full table-auto rounded-lg overflow-hidden;
+        }
+        th, td {
+            @apply text-left px-4 py-2 text-sm;
+        }
+        th {
+            @apply bg-gray-200 text-gray-700 font-semibold;
+        }
+        tr:nth-child(odd) {
+            @apply bg-white;
+        }
+        tr:nth-child(even) {
+            @apply bg-gray-50;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-start justify-center p-4">
+
+    <!-- Main Container -->
+    <div id="main-container" class="container mx-auto p-6 bg-white rounded-3xl shadow-2xl">
+        <h1 class="text-3xl font-bold text-gray-800 text-center mb-6">Collaborative Expense Tracker</h1>
+
+        <!-- User ID display -->
+        <div id="userIdDisplay" class="text-center text-sm text-gray-500 mb-4 break-all">
+            Loading...
+        </div>
+
+        <!-- Expense Form -->
+        <div class="bg-gray-100 p-6 rounded-2xl mb-6 shadow-inner">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4" id="formTitle">Add New Expense</h2>
+            <form id="expenseForm" class="space-y-4">
+                <input type="hidden" id="expenseId">
+                <div>
+                    <label for="shareableId" class="block text-gray-700 text-sm font-bold mb-2">Shared List</label>
+                    <div class="flex items-center gap-2">
+                        <select id="shareableId" class="flex-grow" disabled></select>
+                        <button type="button" id="createListBtn" class="bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-md text-sm whitespace-nowrap" disabled>Create New List</button>
+                    </div>
+                </div>
+                <div>
+                    <label for="amount" class="block text-gray-700 text-sm font-bold mb-2">Amount (₹)</label>
+                    <input type="number" id="amount" placeholder="e.g., 250.50" step="0.01" required disabled>
+                </div>
+                <div>
+                    <label for="category" class="block text-gray-700 text-sm font-bold mb-2">Category</label>
+                    <select id="category" required disabled>
+                        <option value="">Select a category</option>
+                        <option value="Food">Food</option>
+                        <option value="Transportation">Transportation</option>
+                        <option value="Housing">Housing</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="description" class="block text-gray-700 text-sm font-bold mb-2">Description</label>
+                    <input type="text" id="description" placeholder="e.g., Groceries" required disabled>
+                </div>
+                <div>
+                    <label for="remarks" class="block text-gray-700 text-sm font-bold mb-2">Remarks (Optional)</label>
+                    <input type="text" id="remarks" placeholder="e.g., Dinner with friends" disabled>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" id="addExpenseBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md focus:outline-none focus:shadow-outline transition duration-200 ease-in-out" disabled>Add Expense</button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Total Expenses Section -->
+        <div class="bg-gray-100 p-6 rounded-2xl shadow-inner mt-6">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4 text-center">Overall Summary</h2>
+            <div class="text-center mb-4">
+                <p class="text-lg font-bold text-gray-800">Total Expenses: <span id="totalExpenses" class="text-green-600">₹0.00</span></p>
+            </div>
+            <div class="flex justify-center space-x-4">
+                <button id="downloadBtn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-md transition-colors duration-200" disabled>Download Expenses</button>
+                <button id="clearAllBtn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-md transition-colors duration-200" disabled>Clear My Expenses</button>
+            </div>
+        </div>
+
+        <!-- Category Summary Section -->
+        <div class="mt-8 border-t border-gray-300 pt-6">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4 text-center">Category-wise Summary</h2>
+            <div id="categorySummary" class="flex flex-wrap gap-4 justify-center">
+                <!-- Summary items will be added here dynamically -->
+            </div>
+        </div>
+
+        <!-- Expenses List -->
+        <div class="bg-gray-100 p-6 rounded-2xl shadow-inner mt-6">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Your Expenses</h2>
+            
+            <!-- Filter Section -->
+            <div class="mb-4">
+                <label for="filterCategory" class="block text-gray-700 text-sm font-bold mb-2">Filter by Category:</label>
+                <select id="filterCategory" disabled>
+                    <option value="all">All Categories</option>
+                    <option value="Food">Food</option>
+                    <option value="Transportation">Transportation</option>
+                    <option value="Housing">Housing</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Utilities">Utilities</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div id="loading" class="text-center text-gray-500">Loading expenses...</div>
+            <div class="overflow-x-auto">
+                <table id="expensesTable" class="hidden">
+                    <thead>
+                        <tr>
+                            <th>Amount (₹)</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Remarks</th>
+                            <th>Added By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expensesTableBody">
+                    </tbody>
+                </table>
+                <p id="noExpenses" class="hidden text-center text-gray-500">No expenses added yet.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create New List Modal -->
+    <div id="createListModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg p-6 shadow-xl w-80">
+            <h3 class="text-lg font-bold mb-4">Create New Shared List</h3>
+            <p class="text-sm text-gray-700 mb-6">Enter a unique name for your new shared expense list.</p>
+            <form id="createListForm" class="space-y-4">
+                <input type="text" id="newShareableIdInput" placeholder="e.g., Family Vacation" class="w-full" required>
+                <div class="flex justify-end space-x-4">
+                    <button type="button" id="cancelCreateBtn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-md">Cancel</button>
+                    <button type="submit" id="submitCreateBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmationModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg p-6 shadow-xl w-80">
+            <h3 class="text-lg font-bold mb-4">Confirm Deletion</h3>
+            <p class="text-sm text-gray-700 mb-6">Are you sure you want to delete all of your expenses? This action cannot be undone.</p>
+            <div class="flex justify-end space-x-4">
+                <button type="button" id="cancelClearBtn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded-md">Cancel</button>
+                <button type="button" id="confirmClearBtn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-md">Yes, Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, where, deleteDoc, doc, updateDoc, writeBatch, getDocs, setDoc, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // --- Firebase Initialization and Authentication ---
+        setLogLevel('debug');
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        
+        let userId = null;
+        let isEditing = false;
+        let currentExpenseId = null;
+        let expensesListener = null;
+        let allExpensesData = [];
+
+        // UI elements
+        const mainContainer = document.getElementById('main-container');
+        const userIdDisplay = document.getElementById('userIdDisplay');
+        const expenseForm = document.getElementById('expenseForm');
+        const shareableIdSelect = document.getElementById('shareableId');
+        const createListBtn = document.getElementById('createListBtn');
+        const amountInput = document.getElementById('amount');
+        const descriptionInput = document.getElementById('description');
+        const categoryInput = document.getElementById('category');
+        const remarksInput = document.getElementById('remarks');
+        const expensesTableBody = document.getElementById('expensesTableBody');
+        const expensesTable = document.getElementById('expensesTable');
+        const noExpenses = document.getElementById('noExpenses');
+        const totalExpensesSpan = document.getElementById('totalExpenses');
+        const loadingElement = document.getElementById('loading');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const addExpenseBtn = document.getElementById('addExpenseBtn');
+        const formTitle = document.getElementById('formTitle');
+        const categorySummary = document.getElementById('categorySummary');
+        const filterCategorySelect = document.getElementById('filterCategory');
+        const confirmationModal = document.getElementById('confirmationModal');
+        const confirmClearBtn = document.getElementById('confirmClearBtn');
+        const cancelClearBtn = document.getElementById('cancelClearBtn');
+        const createListModal = document.getElementById('createListModal');
+        const createListForm = document.getElementById('createListForm');
+        const newShareableIdInput = document.getElementById('newShareableIdInput');
+        const cancelCreateBtn = document.getElementById('cancelCreateBtn');
+
+        // Authentication State Listener
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                userId = user.uid;
+                userIdDisplay.textContent = `User ID: ${userId}`;
+                console.log('User signed in. User ID:', userId);
+                
+                // Enable all buttons and inputs once authenticated
+                const allElements = [shareableIdSelect, createListBtn, amountInput, categoryInput, descriptionInput, remarksInput, addExpenseBtn, downloadBtn, clearAllBtn, filterCategorySelect];
+                allElements.forEach(el => el.disabled = false);
+
+                // Start listening for available shareable IDs and for expenses
+                startListeningForShareableIds();
+                loadingElement.classList.add('hidden');
+
+            } else {
+                console.log('No user is signed in. Attempting to sign in...');
+                try {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                        console.log('Signed in with custom token.');
+                    } else {
+                        await signInAnonymously(auth);
+                        console.log('Signed in anonymously.');
+                    }
+                } catch (error) {
+                    console.error("Authentication failed:", error);
+                    userIdDisplay.textContent = `Authentication failed: ${error.message}`;
+                    loadingElement.classList.add('hidden');
+                }
+            }
+        });
+        
+        // --- Firestore Operations ---
+        function getExpensesCollectionRef(currentShareableId) {
+            const collectionPath = `/artifacts/${appId}/public/data/shared_expenses_${currentShareableId}`;
+            return collection(db, collectionPath);
+        }
+
+        function getShareableIdsCollectionRef() {
+            return collection(db, `/artifacts/${appId}/public/data/shareable_ids`);
+        }
+
+        // Add a new expense
+        async function addExpense(amount, description, category, remarks, shareableId) {
+            if (!userId) {
+                console.error("User not authenticated. Cannot add expense.");
+                return;
+            }
+
+            const newExpense = {
+                amount: parseFloat(amount),
+                category: category,
+                description: description,
+                remarks: remarks,
+                timestamp: new Date(),
+                userId: userId
+            };
+
+            try {
+                await addDoc(getExpensesCollectionRef(shareableId), newExpense);
+                console.log("Expense added successfully!");
+            } catch (e) {
+                console.error("Error adding expense: ", e);
+            }
+        }
+
+        // Update an existing expense
+        async function updateExpense(id, amount, description, category, remarks, shareableId) {
+            if (!userId) {
+                console.error("User not authenticated. Cannot update expense.");
+                return;
+            }
+            try {
+                const docRef = doc(db, getExpensesCollectionRef(shareableId).path, id);
+                await updateDoc(docRef, {
+                    amount: parseFloat(amount),
+                    category: category,
+                    description: description,
+                    remarks: remarks,
+                });
+                console.log("Expense updated successfully!");
+                resetForm();
+            } catch (e) {
+                console.error("Error updating expense:", e);
+            }
+        }
+
+        // Delete a single expense
+        async function deleteExpense(id, shareableId) {
+            if (!userId) {
+                console.error("User not authenticated. Cannot delete expense.");
+                return;
+            }
+            try {
+                const docRef = doc(db, getExpensesCollectionRef(shareableId).path, id);
+                const docSnapshot = await getDoc(docRef);
+                const expenseData = docSnapshot.data();
+
+                if (expenseData.userId === userId) {
+                    await deleteDoc(docRef);
+                    console.log("Expense deleted successfully!");
+                } else {
+                    console.warn("You can only delete your own expenses.");
+                }
+            } catch (e) {
+                console.error("Error deleting expense:", e);
+            }
+        }
+
+        // Delete all expenses added by the current user
+        async function clearAllExpenses(shareableId) {
+             if (!userId) {
+                console.error("User not authenticated. Cannot clear all expenses.");
+                return;
+            }
+            try {
+                const expensesQuery = query(getExpensesCollectionRef(shareableId), where("userId", "==", userId));
+                const querySnapshot = await getDocs(expensesQuery);
+                const batch = writeBatch(db);
+
+                querySnapshot.forEach((doc) => {
+                    batch.delete(doc.ref);
+                });
+
+                await batch.commit();
+                console.log("All your expenses cleared successfully!");
+            } catch (e) {
+                console.error("Error clearing expenses:", e);
+            } finally {
+                hideConfirmationModal();
+            }
+        }
+        
+        // Listen for real-time changes to available shareable IDs
+        function startListeningForShareableIds() {
+            const q = query(getShareableIdsCollectionRef());
+            onSnapshot(q, (querySnapshot) => {
+                const ids = [];
+                querySnapshot.forEach(doc => {
+                    ids.push(doc.id);
+                });
+                
+                renderShareableIds(ids);
+                
+                // If the user is authenticated and a shareable ID is selected, start listening for expenses
+                if (userId && shareableIdSelect.value) {
+                    startListeningForExpenses(shareableIdSelect.value);
+                }
+            }, (error) => {
+                console.error("Error fetching shareable IDs:", error);
+            });
+        }
+        
+        function renderShareableIds(ids) {
+            let optionsHtml = '<option value="">Select a list</option>';
+            if (ids.length > 0) {
+                ids.sort().forEach(id => {
+                    optionsHtml += `<option value="${id}">${id}</option>`;
+                });
+            }
+            shareableIdSelect.innerHTML = optionsHtml;
+        }
+
+        // Listen for real-time changes to expenses
+        function startListeningForExpenses(shareableId) {
+            if (!userId || !shareableId) {
+                console.error("User not authenticated or shareable ID is missing. Cannot listen for expenses.");
+                return;
+            }
+            
+            if (expensesListener) {
+                expensesListener();
+            }
+            
+            const q = query(getExpensesCollectionRef(shareableId));
+            
+            expensesListener = onSnapshot(q, (querySnapshot) => {
+                loadingElement.style.display = 'none';
+                let total = 0;
+                let categoryTotals = {};
+                allExpensesData = []; // Clear previous data
+
+                if (querySnapshot.empty) {
+                    expensesTable.classList.add('hidden');
+                    noExpenses.classList.remove('hidden');
+                } else {
+                    expensesTable.classList.remove('hidden');
+                    noExpenses.classList.add('hidden');
+                    querySnapshot.forEach((doc) => {
+                        const expense = doc.data();
+                        const expenseId = doc.id;
+                        allExpensesData.push({ id: expenseId, ...expense });
+
+                        total += expense.amount;
+                        
+                        if (categoryTotals[expense.category]) {
+                            categoryTotals[expense.category] += expense.amount;
+                        } else {
+                            categoryTotals[expense.category] = expense.amount;
+                        }
+                    });
+                }
+                
+                totalExpensesSpan.textContent = `₹${total.toFixed(2)}`;
+                updateCategorySummary(categoryTotals);
+                renderFilteredExpenses(allExpensesData);
+            }, (error) => {
+                console.error("Error fetching expenses:", error);
+                expensesTableBody.innerHTML = `<tr><td colspan="6" class="text-center text-red-500">Error loading expenses.</td></tr>`;
+            });
+        }
+        
+        // Function to render expenses based on the selected filter
+        function renderFilteredExpenses(expenses) {
+            const selectedCategory = filterCategorySelect.value;
+            const filteredExpenses = selectedCategory === 'all'
+                ? expenses
+                : expenses.filter(exp => exp.category === selectedCategory);
+
+            let expensesHtml = '';
+            if (filteredExpenses.length === 0) {
+                expensesTableBody.innerHTML = `<tr><td colspan="6" class="text-center text-gray-500">No expenses found for this category.</td></tr>`;
+            } else {
+                filteredExpenses.forEach(expense => {
+                    const isMyExpense = expense.userId === userId;
+                    const actionButtons = isMyExpense ? `
+                        <button class="editBtn bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-1 px-2 text-xs rounded-md">Edit</button>
+                        <button class="deleteBtn bg-red-500 hover:bg-red-600 text-white font-bold py-1 px-2 text-xs rounded-md ml-1">Delete</button>
+                    ` : '';
+
+                    expensesHtml += `
+                        <tr data-id="${expense.id}">
+                            <td class="font-bold">₹${expense.amount.toFixed(2)}</td>
+                            <td><span class="bg-blue-200 text-blue-800 text-xs font-semibold px-2 py-1 rounded-full">${expense.category}</span></td>
+                            <td>${expense.description}</td>
+                            <td>${expense.remarks || ''}</td>
+                            <td>${expense.userId}</td>
+                            <td>${actionButtons}</td>
+                        </tr>
+                    `;
+                });
+                expensesTableBody.innerHTML = expensesHtml;
+            }
+        }
+
+        // Function to update the category summary
+        function updateCategorySummary(totals) {
+            let summaryHtml = '';
+            const categories = Object.keys(totals).sort();
+
+            if (categories.length === 0) {
+                summaryHtml = `<p class="text-center text-gray-500">No category data available.</p>`;
+            } else {
+                categories.forEach(category => {
+                    summaryHtml += `
+                        <div class="flex flex-col items-center bg-white p-4 rounded-xl shadow-md w-full sm:w-1/2 md:w-1/3">
+                            <span class="text-lg font-bold text-gray-800">${category}</span>
+                            <span class="text-green-600 font-bold text-lg">₹${totals[category].toFixed(2)}</span>
+                        </div>
+                    `;
+                });
+            }
+            categorySummary.innerHTML = summaryHtml;
+        }
+        
+        // Function to download expenses as a CSV file
+        function downloadExpenses() {
+            if (allExpensesData.length === 0) {
+                alert("No expenses to download.");
+                return;
+            }
+            const headers = ["Amount", "Category", "Description", "Remarks", "Added By"];
+            const csvRows = [headers.join(',')];
+
+            allExpensesData.forEach(expense => {
+                const values = [
+                    expense.amount.toFixed(2),
+                    `"${expense.category}"`,
+                    `"${expense.description}"`,
+                    `"${expense.remarks || ''}"`,
+                    `"${expense.userId}"`
+                ];
+                csvRows.push(values.join(','));
+            });
+
+            const csvString = csvRows.join('\n');
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute("href", url);
+            link.setAttribute("download", `expenses-${shareableIdSelect.value || 'all'}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // --- Modal Functions ---
+        function showConfirmationModal() {
+            confirmationModal.classList.remove('hidden');
+        }
+
+        function hideConfirmationModal() {
+            confirmationModal.classList.add('hidden');
+        }
+
+        function showCreateListModal() {
+            createListModal.classList.remove('hidden');
+        }
+
+        function hideCreateListModal() {
+            createListModal.classList.add('hidden');
+        }
+
+        // --- Event Listeners (using event delegation for robustness) ---
+        mainContainer.addEventListener('click', (e) => {
+            if (e.target.id === 'createListBtn') {
+                showCreateListModal();
+            } else if (e.target.id === 'downloadBtn') {
+                downloadExpenses();
+            } else if (e.target.id === 'clearAllBtn') {
+                showConfirmationModal();
+            } else if (e.target.id === 'cancelClearBtn') {
+                hideConfirmationModal();
+            } else if (e.target.id === 'confirmClearBtn') {
+                clearAllExpenses(shareableIdSelect.value);
+            } else if (e.target.id === 'cancelCreateBtn') {
+                hideCreateListModal();
+            }
+        });
+
+        createListForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newShareableId = newShareableIdInput.value.trim();
+            if (newShareableId) {
+                try {
+                    await setDoc(doc(getShareableIdsCollectionRef(), newShareableId), { createdAt: new Date() });
+                    hideCreateListModal();
+                    shareableIdSelect.value = newShareableId;
+                    startListeningForExpenses(newShareableId);
+                } catch (error) {
+                    console.error("Error creating new list:", error);
+                    alert("Failed to create new list. Please try a different name.");
+                }
+            }
+        });
+
+        shareableIdSelect.addEventListener('change', () => {
+            const selectedId = shareableIdSelect.value;
+            if (selectedId) {
+                startListeningForExpenses(selectedId);
+            } else {
+                 if (expensesListener) {
+                    expensesListener();
+                }
+                expensesTable.classList.add('hidden');
+                noExpenses.classList.remove('hidden');
+                totalExpensesSpan.textContent = '₹0.00';
+                categorySummary.innerHTML = `<p class="text-center text-gray-500">No category data available.</p>`;
+            }
+        });
+
+        // Event delegation for dynamically created buttons
+        document.getElementById('expensesTableBody').addEventListener('click', (e) => {
+            const target = e.target;
+            const expenseRow = target.closest('tr');
+            if (!expenseRow) return;
+
+            const expenseId = expenseRow.dataset.id;
+            const shareableId = shareableIdSelect.value;
+            
+            if (target.classList.contains('deleteBtn')) {
+                deleteExpense(expenseId, shareableId);
+            } else if (target.classList.contains('editBtn')) {
+                const cells = expenseRow.getElementsByTagName('td');
+                const amountText = cells[0].textContent;
+                const categoryText = cells[1].textContent;
+                const descriptionText = cells[2].textContent;
+                const remarksText = cells[3].textContent;
+
+                amountInput.value = parseFloat(amountText.replace('₹', ''));
+                categoryInput.value = categoryText;
+                descriptionInput.value = descriptionText;
+                remarksInput.value = remarksText;
+
+                isEditing = true;
+                currentExpenseId = expenseId;
+                addExpenseBtn.textContent = 'Update Expense';
+                formTitle.textContent = 'Edit Existing Expense';
+            }
+        });
+        
+        expenseForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const shareableId = shareableIdSelect.value;
+            const amount = amountInput.value;
+            const description = descriptionInput.value;
+            const category = categoryInput.value;
+            const remarks = remarksInput.value;
+
+            if (shareableId && amount && description && category) {
+                if (isEditing) {
+                    updateExpense(currentExpenseId, amount, description, category, remarks, shareableId);
+                } else {
+                    addExpense(amount, description, category, remarks, shareableId);
+                }
+                amountInput.value = '';
+                descriptionInput.value = '';
+                categoryInput.value = '';
+                remarksInput.value = '';
+            }
+        });
+
+        function resetForm() {
+            isEditing = false;
+            currentExpenseId = null;
+            amountInput.value = '';
+            descriptionInput.value = '';
+            categoryInput.value = '';
+            remarksInput.value = '';
+            addExpenseBtn.textContent = 'Add Expense';
+            formTitle.textContent = 'Add New Expense';
+        }
+        
+        // Initial authentication attempt outside of the listener
+        (async () => {
+            try {
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                    console.log('Initial sign-in with custom token attempted.');
+                } else {
+                    await signInAnonymously(auth);
+                    console.log('Initial sign-in anonymously attempted.');
+                }
+            } catch (error) {
+                console.error("Initial authentication failed:", error);
+                userIdDisplay.textContent = `Authentication failed: ${error.message}`;
+                loadingElement.classList.add('hidden');
+            }
+        })();
+    </script>
+</body>
+</html>
